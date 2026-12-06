@@ -14,7 +14,7 @@ export function TaskDescriptionPanel({
   return (
     <div className="side-panel task-description">
       <label className="task-description__label" htmlFor={textareaId}>
-        Описание задачи
+        Описание задачи:
       </label>
       <textarea
         id={textareaId}

@@ -137,23 +137,16 @@ function App() {
       <div className="layout__workspace">
         <section className="layout__center" aria-label="Список задач">
           <div className="app">
-            <header className="app__header">
-              <h1>MyTasks</h1>
-              <p className="app__tagline">Менеджер задач</p>
-            </header>
-
-            <main className="app__main">
-              <TaskForm onAdd={handleAdd} />
-              <TaskList
-                tasks={tasksInSection}
-                selectedTaskId={selectedTaskId}
-                emptyMessage={emptyMessage}
-                onSelect={setSelectedTaskId}
-                onToggle={handleToggle}
-                onUpdateTitle={handleUpdateTitle}
-                onDelete={handleDelete}
-              />
-            </main>
+            <TaskForm onAdd={handleAdd} />
+            <TaskList
+              tasks={tasksInSection}
+              selectedTaskId={selectedTaskId}
+              emptyMessage={emptyMessage}
+              onSelect={setSelectedTaskId}
+              onToggle={handleToggle}
+              onUpdateTitle={handleUpdateTitle}
+              onDelete={handleDelete}
+            />
           </div>
         </section>
 
