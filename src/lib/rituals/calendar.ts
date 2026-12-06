@@ -12,3 +12,14 @@ export function needsRitualForToday(
 ): boolean {
   return lastCompletedCalendarDate !== todayCalendarDate
 }
+
+export function parseLocalCalendarDate(isoDate: string): Date {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return new Date(y!, m! - 1, d!, 12, 0, 0, 0)
+}
+
+export function addDaysToCalendarDate(isoDate: string, days: number): string {
+  const date = parseLocalCalendarDate(isoDate)
+  date.setDate(date.getDate() + days)
+  return formatLocalCalendarDate(date)
+}

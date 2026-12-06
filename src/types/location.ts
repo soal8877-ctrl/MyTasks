@@ -15,6 +15,10 @@ export function daySubfolderLocation(subfolderId: string): TaskListLocation {
   return { section: 'laterDay', subfolderId }
 }
 
+export function weekSubfolderLocation(subfolderId: string): TaskListLocation {
+  return { section: 'laterWeek', subfolderId }
+}
+
 export function locationKey(location: TaskListLocation): string {
   return `${location.section}:${location.subfolderId ?? ''}`
 }

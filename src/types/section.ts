@@ -31,14 +31,15 @@ export const TASK_SECTIONS: { id: TaskSection; label: string }[] =
   }))
 
 export const LATER_DAY_GROUP_ID = 'laterDay' as const
+export const LATER_WEEK_GROUP_ID = 'laterWeek' as const
 
 export type SidebarNavItem =
   | { type: 'section'; section: TaskSection }
   | {
       type: 'group'
-      id: typeof LATER_DAY_GROUP_ID
+      id: typeof LATER_DAY_GROUP_ID | typeof LATER_WEEK_GROUP_ID
       label: string
-      section: 'laterDay'
+      section: 'laterDay' | 'laterWeek'
     }
 
 /** Порядок левой панели: группа «день» рендерится из каталога подпапок. */
@@ -52,7 +53,12 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
     label: 'Позже(день)',
     section: 'laterDay',
   },
-  { type: 'section', section: 'laterWeek' },
+  {
+    type: 'group',
+    id: LATER_WEEK_GROUP_ID,
+    label: 'Позже(неделя)',
+    section: 'laterWeek',
+  },
   { type: 'section', section: 'laterMonth' },
   { type: 'section', section: 'laterYear' },
 ]
@@ -87,4 +93,11 @@ export function laterDayGroupActive(
   subfolderId: string | null,
 ): boolean {
   return section === 'laterDay' && subfolderId !== null
+}
+
+export function laterWeekGroupActive(
+  section: TaskSection,
+  subfolderId: string | null,
+): boolean {
+  return section === 'laterWeek' && subfolderId !== null
 }

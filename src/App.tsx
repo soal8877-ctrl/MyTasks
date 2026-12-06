@@ -18,6 +18,7 @@ import {
   updateTaskTitle,
 } from './lib/tasks'
 import { flatLocation, taskMatchesLocation, type TaskListLocation } from './types/location'
+import type { DayRitualState } from './types/dayRitual'
 import type { RitualMeta } from './types/ritual'
 import type { DaySubfolder, WeekSubfolder } from './types/subfolder'
 import type { Task } from './types/task'
@@ -32,8 +33,15 @@ interface PendingUndo {
 function App() {
   const initialState = useMemo(() => loadAppState(), [])
   const [tasks, setTasks] = useState<Task[]>(() => initialState.tasks)
-  const [daySubfolders] = useState<DaySubfolder[]>(() => initialState.daySubfolders)
-  const [weekSubfolders] = useState<WeekSubfolder[]>(() => initialState.weekSubfolders)
+  const [daySubfolders, setDaySubfolders] = useState<DaySubfolder[]>(
+    () => initialState.daySubfolders,
+  )
+  const [weekSubfolders, setWeekSubfolders] = useState<WeekSubfolder[]>(
+    () => initialState.weekSubfolders,
+  )
+  const [dayRitualState, setDayRitualState] = useState<DayRitualState>(
+    () => initialState.dayRitualState,
+  )
   const [ritualMeta, setRitualMeta] = useState<RitualMeta>(() => initialState.ritualMeta)
   const [location, setLocation] = useState<TaskListLocation>(() =>
     flatLocation('inbox'),
@@ -63,16 +71,26 @@ function App() {
   const emptyMessage = 'Пока нет задач — добавьте первую'
 
   useEffect(() => {
-    saveAppState({ tasks, daySubfolders, weekSubfolders, ritualMeta })
-  }, [tasks, daySubfolders, weekSubfolders, ritualMeta])
+    saveAppState({ tasks, daySubfolders, weekSubfolders, ritualMeta, dayRitualState })
+  }, [tasks, daySubfolders, weekSubfolders, ritualMeta, dayRitualState])
 
   useEffect(() => {
     let disposed = false
-    const metaAtStart = initialState.ritualMeta
-
     async function startRitual() {
+      const workspaceAtStart = {
+        tasks: initialState.tasks,
+        daySubfolders: initialState.daySubfolders,
+        weekSubfolders: initialState.weekSubfolders,
+        dayRitualState: initialState.dayRitualState,
+        ritualMeta: initialState.ritualMeta,
+      }
       const today = formatLocalCalendarDate(new Date())
-      if (!needsRitualForToday(today, metaAtStart.lastCompletedCalendarDate)) {
+      if (
+        !needsRitualForToday(
+          today,
+          workspaceAtStart.ritualMeta.lastCompletedCalendarDate,
+        )
+      ) {
         return
       }
 
@@ -83,7 +101,8 @@ function App() {
 
       try {
         const result = await runRitualOnOpen({
-          ritualMeta: metaAtStart,
+          state: workspaceAtStart,
+          stepDelayMs: 0,
           onStepStart: (message) => {
             if (!disposed) {
               setRitualMessage(message)
@@ -91,7 +110,11 @@ function App() {
           },
         })
         if (!disposed && result.completed) {
-          setRitualMeta(result.ritualMeta)
+          setTasks(result.state.tasks)
+          setDaySubfolders(result.state.daySubfolders)
+          setDayRitualState(result.state.dayRitualState)
+          setWeekSubfolders(result.state.weekSubfolders)
+          setRitualMeta(result.state.ritualMeta)
         }
       } catch {
         // Флаг дня не меняем — повтор при следующем открытии.
@@ -108,7 +131,7 @@ function App() {
       disposed = true
       setRitualActive(false)
     }
-  }, [initialState.ritualMeta])
+  }, [initialState])
 
   useEffect(() => {
     if (selectedTaskId === null) {
@@ -218,6 +241,7 @@ function App() {
           <SidebarNav
             location={location}
             daySubfolders={daySubfolders}
+            weekSubfolders={weekSubfolders}
             onLocationChange={handleLocationChange}
             onTaskDrop={handleTaskDrop}
           />

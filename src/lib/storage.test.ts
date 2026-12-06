@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
 import { SCHEMA_VERSION, type Task } from '../types/task'
 import { defaultDaySubfolders } from './dayFolders'
+import { EMPTY_DAY_RITUAL_STATE } from '../types/dayRitual'
 import { EMPTY_RITUAL_META } from '../types/ritual'
 import { STORAGE_KEY, loadAppState, loadTasks, saveAppState, saveTasks } from './storage'
 
@@ -62,6 +63,7 @@ describe('storage', () => {
       daySubfolders: defaultDaySubfolders(),
       weekSubfolders: [],
       ritualMeta: { lastCompletedCalendarDate: '2026-12-06' },
+      dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
     })
     const raw = localStorage.getItem(STORAGE_KEY)
     expect(raw).toBeTruthy()
@@ -71,6 +73,7 @@ describe('storage', () => {
       daySubfolders: defaultDaySubfolders(),
       weekSubfolders: [],
       ritualMeta: { lastCompletedCalendarDate: '2026-12-06' },
+      dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
     })
   })
 
@@ -80,6 +83,7 @@ describe('storage', () => {
       daySubfolders: defaultDaySubfolders(),
       weekSubfolders: [],
       ritualMeta: { ...EMPTY_RITUAL_META },
+      dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
     })
     saveTasks([task, { ...task, id: '2', title: 'Two' }])
     expect(loadAppState().tasks).toHaveLength(2)
@@ -153,6 +157,7 @@ describe('storage', () => {
         daySubfolders: defaultDaySubfolders(),
         weekSubfolders: [],
         ritualMeta: { ...EMPTY_RITUAL_META },
+        dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
       }),
     )
     expect(loadTasks()).toEqual([task])
