@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RitualOverlay } from './components/RitualOverlay'
 import { SidebarNav } from './components/SidebarNav'
 import { TaskDescriptionPanel } from './components/TaskDescriptionPanel'
 import { TaskForm } from './components/TaskForm'
 import { TaskList } from './components/TaskList'
 import { UndoToast } from './components/UndoToast'
 import { filterTasksByLocation } from './lib/filters'
+import { formatLocalCalendarDate, needsRitualForToday } from './lib/rituals/calendar'
+import { runRitualOnOpen } from './lib/rituals/runOnOpen'
 import { loadAppState, saveAppState } from './lib/storage'
 import {
   createTask,
@@ -15,6 +18,7 @@ import {
   updateTaskTitle,
 } from './lib/tasks'
 import { flatLocation, taskMatchesLocation, type TaskListLocation } from './types/location'
+import type { RitualMeta } from './types/ritual'
 import type { DaySubfolder, WeekSubfolder } from './types/subfolder'
 import type { Task } from './types/task'
 
@@ -30,11 +34,14 @@ function App() {
   const [tasks, setTasks] = useState<Task[]>(() => initialState.tasks)
   const [daySubfolders] = useState<DaySubfolder[]>(() => initialState.daySubfolders)
   const [weekSubfolders] = useState<WeekSubfolder[]>(() => initialState.weekSubfolders)
+  const [ritualMeta, setRitualMeta] = useState<RitualMeta>(() => initialState.ritualMeta)
   const [location, setLocation] = useState<TaskListLocation>(() =>
     flatLocation('inbox'),
   )
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [pendingUndo, setPendingUndo] = useState<PendingUndo | null>(null)
+  const [ritualActive, setRitualActive] = useState(false)
+  const [ritualMessage, setRitualMessage] = useState('Перенос задач')
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const tasksInLocation = useMemo(
@@ -56,8 +63,52 @@ function App() {
   const emptyMessage = 'Пока нет задач — добавьте первую'
 
   useEffect(() => {
-    saveAppState({ tasks, daySubfolders, weekSubfolders })
-  }, [tasks, daySubfolders, weekSubfolders])
+    saveAppState({ tasks, daySubfolders, weekSubfolders, ritualMeta })
+  }, [tasks, daySubfolders, weekSubfolders, ritualMeta])
+
+  useEffect(() => {
+    let disposed = false
+    const metaAtStart = initialState.ritualMeta
+
+    async function startRitual() {
+      const today = formatLocalCalendarDate(new Date())
+      if (!needsRitualForToday(today, metaAtStart.lastCompletedCalendarDate)) {
+        return
+      }
+
+      if (!disposed) {
+        setRitualActive(true)
+        setRitualMessage('Перенос задач')
+      }
+
+      try {
+        const result = await runRitualOnOpen({
+          ritualMeta: metaAtStart,
+          onStepStart: (message) => {
+            if (!disposed) {
+              setRitualMessage(message)
+            }
+          },
+        })
+        if (!disposed && result.completed) {
+          setRitualMeta(result.ritualMeta)
+        }
+      } catch {
+        // Флаг дня не меняем — повтор при следующем открытии.
+      } finally {
+        if (!disposed) {
+          setRitualActive(false)
+        }
+      }
+    }
+
+    void startRitual()
+
+    return () => {
+      disposed = true
+      setRitualActive(false)
+    }
+  }, [initialState.ritualMeta])
 
   useEffect(() => {
     if (selectedTaskId === null) {
@@ -158,44 +209,51 @@ function App() {
   }
 
   return (
-    <div className="layout">
-      <aside className="layout__side layout__side--left" aria-label="Левая панель">
-        <SidebarNav
-          location={location}
-          daySubfolders={daySubfolders}
-          onLocationChange={handleLocationChange}
-          onTaskDrop={handleTaskDrop}
-        />
-      </aside>
-
-      <div className="layout__workspace">
-        <section className="layout__center" aria-label="Список задач">
-          <div className="app">
-            <TaskForm onAdd={handleAdd} />
-            <TaskList
-              tasks={tasksInLocation}
-              selectedTaskId={selectedTaskId}
-              emptyMessage={emptyMessage}
-              onSelect={setSelectedTaskId}
-              onToggle={handleToggle}
-              onUpdateTitle={handleUpdateTitle}
-              onDelete={handleDelete}
-            />
-          </div>
-        </section>
-
-        <aside className="layout__right" aria-label="Правая панель">
-          <TaskDescriptionPanel
-            task={selectedTask}
-            onDescriptionChange={handleUpdateDescription}
+    <>
+      <div
+        className={`layout${ritualActive ? ' layout--ritual-blocked' : ''}`}
+        inert={ritualActive}
+      >
+        <aside className="layout__side layout__side--left" aria-label="Левая панель">
+          <SidebarNav
+            location={location}
+            daySubfolders={daySubfolders}
+            onLocationChange={handleLocationChange}
+            onTaskDrop={handleTaskDrop}
           />
         </aside>
+
+        <div className="layout__workspace">
+          <section className="layout__center" aria-label="Список задач">
+            <div className="app">
+              <TaskForm onAdd={handleAdd} />
+              <TaskList
+                tasks={tasksInLocation}
+                selectedTaskId={selectedTaskId}
+                emptyMessage={emptyMessage}
+                onSelect={setSelectedTaskId}
+                onToggle={handleToggle}
+                onUpdateTitle={handleUpdateTitle}
+                onDelete={handleDelete}
+              />
+            </div>
+          </section>
+
+          <aside className="layout__right" aria-label="Правая панель">
+            <TaskDescriptionPanel
+              task={selectedTask}
+              onDescriptionChange={handleUpdateDescription}
+            />
+          </aside>
+        </div>
+
+        {pendingUndo !== null && (
+          <UndoToast message="Задача удалена" onUndo={handleUndoDelete} />
+        )}
       </div>
 
-      {pendingUndo !== null && (
-        <UndoToast message="Задача удалена" onUndo={handleUndoDelete} />
-      )}
-    </div>
+      {ritualActive && <RitualOverlay message={ritualMessage} />}
+    </>
   )
 }
 
