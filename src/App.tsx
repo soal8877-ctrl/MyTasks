@@ -35,10 +35,16 @@ function App() {
     [tasks, section],
   )
 
-  const selectedTask = useMemo(
-    () => tasks.find((task) => task.id === selectedTaskId) ?? null,
-    [tasks, selectedTaskId],
-  )
+  const selectedTask = useMemo(() => {
+    if (selectedTaskId === null) {
+      return null
+    }
+    const task = tasks.find((item) => item.id === selectedTaskId)
+    if (!task || task.section !== section) {
+      return null
+    }
+    return task
+  }, [tasks, selectedTaskId, section])
 
   const emptyMessage = 'Пока нет задач — добавьте первую'
 
@@ -47,10 +53,14 @@ function App() {
   }, [tasks])
 
   useEffect(() => {
-    if (selectedTaskId !== null && !tasks.some((task) => task.id === selectedTaskId)) {
+    if (selectedTaskId === null) {
+      return
+    }
+    const task = tasks.find((item) => item.id === selectedTaskId)
+    if (!task || task.section !== section) {
       setSelectedTaskId(null)
     }
-  }, [tasks, selectedTaskId])
+  }, [tasks, selectedTaskId, section])
 
   useEffect(() => {
     return () => {
@@ -74,6 +84,11 @@ function App() {
       setPendingUndo(null)
       undoTimerRef.current = null
     }, UNDO_MS)
+  }
+
+  function handleSectionChange(nextSection: TaskSection) {
+    setSection(nextSection)
+    setSelectedTaskId(null)
   }
 
   function handleAdd(title: string) {
@@ -140,7 +155,7 @@ function App() {
       <aside className="layout__side layout__side--left" aria-label="Левая панель">
         <SidebarNav
           section={section}
-          onSectionChange={setSection}
+          onSectionChange={handleSectionChange}
           onTaskDrop={handleTaskDrop}
         />
       </aside>
