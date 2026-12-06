@@ -1,32 +1,47 @@
-# React + TypeScript + Vite
+# MyTasks
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Браузерный менеджер задач. Данные хранятся только в этом браузере (`localStorage`), без аккаунтов и сервера.
 
-Currently, two official plugins are available:
+## Возможности
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Добавить, переименовать, отметить выполненной и удалить задачу (удаление можно отменить несколько секунд)
+- Разделы слева: Входящие, Актив, Позже (день / неделя / месяц / год)
+- Описание выбранной задачи в правой панели
+- Перетаскивание задачи на раздел в сайдбаре
+- Список в центре показывает только задачи выбранного раздела
+- Данные остаются после обновления страницы
 
-## React Compiler
+## Запуск
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Нужны [Node.js](https://nodejs.org/) и npm.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+cd e:\Cursor\MyTasks
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Откройте в браузере адрес, который выведет Vite (обычно `http://localhost:5173/`).
+
+Сборка продакшен-версии:
+
+```powershell
+npm run build
+npm run preview
+```
+
+Тесты:
+
+```powershell
+npm test
+```
+
+## Данные
+
+Задачи сохраняются в `localStorage` под ключом `mytasks:data` (схема v2).
+
+**Важно:** очистка данных сайта, другой браузер или режим инкогнито удалят задачи. Экспорта JSON в MVP нет.
+
+## Стек
+
+React 19, TypeScript, Vite 8. Стили — глобальные CSS (`index.css`, `App.css`).

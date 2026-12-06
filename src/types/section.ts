@@ -12,7 +12,7 @@ export type TaskSection = (typeof TASK_SECTION_IDS)[number]
 export const TASK_SECTIONS: { id: TaskSection; label: string }[] = [
   { id: 'inbox', label: 'Входящие' },
   { id: 'active', label: 'Актив' },
-  { id: 'laterTomorrow', label: 'Позже(завтра)' },
+  { id: 'laterTomorrow', label: 'Позже(день)' },
   { id: 'laterWeek', label: 'Позже(неделя)' },
   { id: 'laterMonth', label: 'Позже(месяц)' },
   { id: 'laterYear', label: 'Позже(год)' },
