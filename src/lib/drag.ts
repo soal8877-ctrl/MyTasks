@@ -1,0 +1,1 @@
+export const TASK_DRAG_ID_MIME = 'application/x-mytasks-task-id'

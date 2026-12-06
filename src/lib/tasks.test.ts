@@ -3,6 +3,7 @@ import {
   createTask,
   deleteTask,
   toggleTaskStatus,
+  updateTaskSection,
   updateTaskTitle,
 } from './tasks'
 import type { Task } from '../types/task'
@@ -76,6 +77,20 @@ describe('toggleTaskStatus', () => {
     expect(done[0]?.status).toBe('done')
     const active = toggleTaskStatus(done, taskId)
     expect(active[0]?.status).toBe('active')
+  })
+})
+
+describe('updateTaskSection', () => {
+  it('changes section and leaves other tasks unchanged', () => {
+    const tasks = [sampleTask(), sampleTask({ id: 'other', section: 'laterWeek' })]
+    const next = updateTaskSection(tasks, taskId, 'laterMonth')
+    expect(next[0]?.section).toBe('laterMonth')
+    expect(next[1]?.section).toBe('laterWeek')
+  })
+
+  it('does not update updatedAt when section is the same', () => {
+    const tasks = [sampleTask({ section: 'inbox' })]
+    expect(updateTaskSection(tasks, taskId, 'inbox')).toBe(tasks)
   })
 })
 

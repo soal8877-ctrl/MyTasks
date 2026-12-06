@@ -1,4 +1,4 @@
-import { isTaskSection } from '../types/section'
+import { normalizeTaskSection } from '../types/section'
 import { SCHEMA_VERSION, type Task } from '../types/task'
 
 export const STORAGE_KEY = 'mytasks:data'
@@ -23,7 +23,7 @@ function toTask(record: Record<string, unknown>): Task | null {
     id: record.id,
     title: record.title,
     description: typeof record.description === 'string' ? record.description : '',
-    section: isTaskSection(record.section) ? record.section : 'inbox',
+    section: normalizeTaskSection(record.section),
     status: record.status,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,

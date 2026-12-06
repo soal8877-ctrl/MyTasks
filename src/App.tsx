@@ -11,6 +11,7 @@ import {
   deleteTask,
   toggleTaskStatus,
   updateTaskDescription,
+  updateTaskSection,
   updateTaskTitle,
 } from './lib/tasks'
 import type { TaskSection } from './types/section'
@@ -96,6 +97,12 @@ function App() {
     setTasks((current) => updateTaskDescription(current, id, description))
   }
 
+  function handleTaskDrop(taskId: string, targetSection: TaskSection) {
+    setTasks((current) => updateTaskSection(current, taskId, targetSection))
+    setSection(targetSection)
+    setSelectedTaskId(taskId)
+  }
+
   function handleDelete(id: string) {
     const index = tasks.findIndex((task) => task.id === id)
     if (index === -1) {
@@ -131,7 +138,11 @@ function App() {
   return (
     <div className="layout">
       <aside className="layout__side layout__side--left" aria-label="Левая панель">
-        <SidebarNav section={section} onSectionChange={setSection} />
+        <SidebarNav
+          section={section}
+          onSectionChange={setSection}
+          onTaskDrop={handleTaskDrop}
+        />
       </aside>
 
       <div className="layout__workspace">

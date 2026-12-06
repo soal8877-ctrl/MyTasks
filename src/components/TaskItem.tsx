@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { type DragEvent, useEffect, useRef, useState } from 'react'
+import { TASK_DRAG_ID_MIME } from '../lib/drag'
 import type { Task } from '../types/task'
 
 interface TaskItemProps {
@@ -19,6 +20,7 @@ export function TaskItem({
   onDelete,
 }: TaskItemProps) {
   const [editing, setEditing] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [draft, setDraft] = useState(task.title)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -52,9 +54,26 @@ export function TaskItem({
 
   const isDone = task.status === 'done'
 
+  function handleDragStart(event: DragEvent<HTMLLIElement>) {
+    if (editing) {
+      event.preventDefault()
+      return
+    }
+    event.dataTransfer.setData(TASK_DRAG_ID_MIME, task.id)
+    event.dataTransfer.effectAllowed = 'move'
+    setDragging(true)
+  }
+
+  function handleDragEnd() {
+    setDragging(false)
+  }
+
   return (
     <li
-      className={`task-item${isDone ? ' task-item--done' : ''}${selected ? ' task-item--selected' : ''}`}
+      className={`task-item${isDone ? ' task-item--done' : ''}${selected ? ' task-item--selected' : ''}${dragging ? ' task-item--dragging' : ''}`}
+      draggable={!editing}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
     >
       <input
         type="checkbox"

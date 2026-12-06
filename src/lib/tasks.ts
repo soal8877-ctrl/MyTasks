@@ -55,6 +55,22 @@ export function updateTaskDescription(
   )
 }
 
+export function updateTaskSection(
+  tasks: Task[],
+  id: string,
+  section: TaskSection,
+): Task[] {
+  let changed = false
+  const next = tasks.map((task) => {
+    if (task.id !== id || task.section === section) {
+      return task
+    }
+    changed = true
+    return { ...task, section, updatedAt: nowIso() }
+  })
+  return changed ? next : tasks
+}
+
 export function deleteTask(tasks: Task[], id: string): Task[] {
   return tasks.filter((task) => task.id !== id)
 }
