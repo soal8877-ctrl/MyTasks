@@ -1,11 +1,36 @@
-import { normalizeTaskSection } from '../types/section'
+import { defaultDaySubfolders, parseDaySubfolders } from './dayFolders'
+import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
+import type { DaySubfolder, WeekSubfolder } from '../types/subfolder'
+import { normalizeTaskSection, sectionsWithSubfolders } from '../types/section'
 import { SCHEMA_VERSION, type Task } from '../types/task'
 
 export const STORAGE_KEY = 'mytasks:data'
 
-interface PersistedPayload {
+export interface AppPersistedState {
+  tasks: Task[]
+  daySubfolders: DaySubfolder[]
+  weekSubfolders: WeekSubfolder[]
+}
+
+interface MigratedPayload {
   schemaVersion: number
   tasks: Task[]
+  daySubfolders: DaySubfolder[]
+  weekSubfolders: WeekSubfolder[]
+}
+
+function legacySectionToSubfolder(section: string): {
+  section: Task['section']
+  subfolderId: string | null
+} {
+  if (section === 'laterTomorrow') {
+    return { section: 'laterDay', subfolderId: DAY_SUBFOLDER_TOMORROW_ID }
+  }
+  const normalized = normalizeTaskSection(section)
+  if (normalized === 'laterDay') {
+    return { section: 'laterDay', subfolderId: DAY_SUBFOLDER_TOMORROW_ID }
+  }
+  return { section: normalized, subfolderId: null }
 }
 
 function toTask(record: Record<string, unknown>): Task | null {
@@ -19,11 +44,26 @@ function toTask(record: Record<string, unknown>): Task | null {
     return null
   }
 
+  const rawSection = record.section
+  let section = normalizeTaskSection(rawSection)
+  let subfolderId: string | null =
+    typeof record.subfolderId === 'string' ? record.subfolderId : null
+
+  if (rawSection === 'laterTomorrow' || (section === 'laterDay' && subfolderId === null)) {
+    section = 'laterDay'
+    subfolderId = DAY_SUBFOLDER_TOMORROW_ID
+  }
+
+  if (!sectionsWithSubfolders(section)) {
+    subfolderId = null
+  }
+
   return {
     id: record.id,
     title: record.title,
     description: typeof record.description === 'string' ? record.description : '',
-    section: normalizeTaskSection(record.section),
+    section,
+    subfolderId,
     status: record.status,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
@@ -40,7 +80,16 @@ function parseTasks(raw: unknown): Task[] {
     if (typeof item !== 'object' || item === null) {
       continue
     }
-    const task = toTask(item as Record<string, unknown>)
+    const record = item as Record<string, unknown>
+    let task = toTask(record)
+    if (!task && typeof record.section === 'string') {
+      const mapped = legacySectionToSubfolder(record.section)
+      task = toTask({
+        ...record,
+        section: mapped.section,
+        subfolderId: mapped.subfolderId,
+      })
+    }
     if (task) {
       tasks.push(task)
     }
@@ -48,63 +97,117 @@ function parseTasks(raw: unknown): Task[] {
   return tasks
 }
 
-function migratePayload(parsed: unknown): PersistedPayload | null {
+function parseWeekSubfolders(raw: unknown): WeekSubfolder[] {
+  if (!Array.isArray(raw)) {
+    return []
+  }
+  const parsed: WeekSubfolder[] = []
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null) {
+      continue
+    }
+    const record = item as Record<string, unknown>
+    if (typeof record.id !== 'string' || typeof record.label !== 'string') {
+      continue
+    }
+    parsed.push({ id: record.id, label: record.label })
+  }
+  return parsed
+}
+
+function migratePayload(parsed: unknown): MigratedPayload | null {
   if (typeof parsed !== 'object' || parsed === null) {
     return null
   }
 
   const record = parsed as Record<string, unknown>
+  const version =
+    typeof record.schemaVersion === 'number' ? record.schemaVersion : 1
 
-  if (
-    (record.schemaVersion === SCHEMA_VERSION || record.schemaVersion === 1) &&
-    Array.isArray(record.tasks)
-  ) {
-    return { schemaVersion: SCHEMA_VERSION, tasks: parseTasks(record.tasks) }
-  }
-
-  if (Array.isArray(parsed)) {
-    return { schemaVersion: SCHEMA_VERSION, tasks: parseTasks(parsed) }
-  }
-
-  const version = record.schemaVersion
-  if (typeof version === 'number' && version > SCHEMA_VERSION) {
+  if (version > SCHEMA_VERSION) {
     return null
   }
 
-  if (Array.isArray(record.tasks)) {
-    return { schemaVersion: SCHEMA_VERSION, tasks: parseTasks(record.tasks) }
+  if (Array.isArray(parsed)) {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      tasks: parseTasks(parsed),
+      daySubfolders: defaultDaySubfolders(),
+      weekSubfolders: [],
+    }
   }
 
-  return null
+  if (!Array.isArray(record.tasks)) {
+    return null
+  }
+
+  const tasks = parseTasks(record.tasks)
+  const daySubfolders =
+    version >= 3
+      ? parseDaySubfolders(record.daySubfolders)
+      : defaultDaySubfolders()
+  const weekSubfolders =
+    version >= 3 ? parseWeekSubfolders(record.weekSubfolders) : []
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    tasks,
+    daySubfolders,
+    weekSubfolders,
+  }
 }
 
-export function loadTasks(): Task[] {
+const EMPTY_STATE: AppPersistedState = {
+  tasks: [],
+  daySubfolders: defaultDaySubfolders(),
+  weekSubfolders: [],
+}
+
+export function loadAppState(): AppPersistedState {
   if (typeof localStorage === 'undefined') {
-    return []
+    return { ...EMPTY_STATE, daySubfolders: defaultDaySubfolders() }
   }
 
   const raw = localStorage.getItem(STORAGE_KEY)
   if (raw === null) {
-    return []
+    return { ...EMPTY_STATE, daySubfolders: defaultDaySubfolders() }
   }
 
   try {
     const parsed: unknown = JSON.parse(raw)
     const payload = migratePayload(parsed)
-    return payload?.tasks ?? []
+    if (!payload) {
+      return { ...EMPTY_STATE, daySubfolders: defaultDaySubfolders() }
+    }
+    return {
+      tasks: payload.tasks,
+      daySubfolders: payload.daySubfolders,
+      weekSubfolders: payload.weekSubfolders,
+    }
   } catch {
-    return []
+    return { ...EMPTY_STATE, daySubfolders: defaultDaySubfolders() }
   }
 }
 
-export function saveTasks(tasks: Task[]): void {
+export function saveAppState(state: AppPersistedState): void {
   if (typeof localStorage === 'undefined') {
     return
   }
 
-  const payload: PersistedPayload = {
+  const payload = {
     schemaVersion: SCHEMA_VERSION,
-    tasks,
+    tasks: state.tasks,
+    daySubfolders: state.daySubfolders,
+    weekSubfolders: state.weekSubfolders,
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+}
+
+export function loadTasks(): Task[] {
+  return loadAppState().tasks
+}
+
+export function saveTasks(tasks: Task[]): void {
+  const state = loadAppState()
+  saveAppState({ ...state, tasks })
 }

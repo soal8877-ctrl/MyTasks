@@ -3,10 +3,12 @@ import {
   createTask,
   deleteTask,
   toggleTaskStatus,
-  updateTaskSection,
+  updateTaskLocation,
   updateTaskTitle,
 } from './tasks'
+import { daySubfolderLocation, flatLocation } from '../types/location'
 import type { Task } from '../types/task'
+import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
 
 const fixedNow = '2026-01-01T12:00:00.000Z'
 const taskId = '11111111-1111-4111-8111-111111111111'
@@ -17,6 +19,7 @@ function sampleTask(overrides: Partial<Task> = {}): Task {
     title: 'Buy milk',
     description: '',
     section: 'inbox',
+    subfolderId: null,
     status: 'active',
     createdAt: fixedNow,
     updatedAt: fixedNow,
@@ -43,10 +46,23 @@ describe('createTask', () => {
       title: 'New task',
       description: '',
       section: 'inbox',
+      subfolderId: null,
       status: 'active',
       createdAt: fixedNow,
       updatedAt: fixedNow,
     })
+  })
+
+  it('creates task in today', () => {
+    const task = createTask('Today', flatLocation('today'))
+    expect(task?.section).toBe('today')
+    expect(task?.subfolderId).toBeNull()
+  })
+
+  it('assigns default day subfolder for laterDay', () => {
+    const task = createTask('Later', daySubfolderLocation(DAY_SUBFOLDER_TOMORROW_ID))
+    expect(task?.section).toBe('laterDay')
+    expect(task?.subfolderId).toBe(DAY_SUBFOLDER_TOMORROW_ID)
   })
 
   it('returns null for empty title', () => {
@@ -80,17 +96,35 @@ describe('toggleTaskStatus', () => {
   })
 })
 
-describe('updateTaskSection', () => {
-  it('changes section and leaves other tasks unchanged', () => {
-    const tasks = [sampleTask(), sampleTask({ id: 'other', section: 'laterWeek' })]
-    const next = updateTaskSection(tasks, taskId, 'laterMonth')
-    expect(next[0]?.section).toBe('laterMonth')
-    expect(next[1]?.section).toBe('laterWeek')
+describe('updateTaskLocation', () => {
+  it('changes section and clears subfolder for today', () => {
+    const tasks = [
+      sampleTask(),
+      sampleTask({
+        id: 'other',
+        section: 'laterDay',
+        subfolderId: DAY_SUBFOLDER_TOMORROW_ID,
+      }),
+    ]
+    const next = updateTaskLocation(tasks, taskId, flatLocation('today'))
+    expect(next[0]?.section).toBe('today')
+    expect(next[0]?.subfolderId).toBeNull()
   })
 
-  it('does not update updatedAt when section is the same', () => {
-    const tasks = [sampleTask({ section: 'inbox' })]
-    expect(updateTaskSection(tasks, taskId, 'inbox')).toBe(tasks)
+  it('moves to day subfolder', () => {
+    const tasks = [sampleTask()]
+    const next = updateTaskLocation(
+      tasks,
+      taskId,
+      daySubfolderLocation(DAY_SUBFOLDER_TOMORROW_ID),
+    )
+    expect(next[0]?.section).toBe('laterDay')
+    expect(next[0]?.subfolderId).toBe(DAY_SUBFOLDER_TOMORROW_ID)
+  })
+
+  it('does not update when location is the same', () => {
+    const tasks = [sampleTask({ section: 'inbox', subfolderId: null })]
+    expect(updateTaskLocation(tasks, taskId, flatLocation('inbox'))).toBe(tasks)
   })
 })
 

@@ -161,9 +161,19 @@
   font-weight: 600;
 }
 
+.side-nav__button--today {
+  color: #b45309;
+  font-weight: 600;
+}
+
 .side-nav__button--inbox.side-nav__button--active {
   background: #dcfce7;
   border-color: #86efac;
+}
+
+.side-nav__button--today.side-nav__button--active {
+  background: #ffedd5;
+  border-color: #fdba74;
 }
 
 .side-nav__button--active:not(.side-nav__button--inbox) {
@@ -203,6 +213,15 @@
   .side-nav__button--inbox.side-nav__button--active {
     background: rgba(74, 222, 128, 0.15);
     border-color: rgba(74, 222, 128, 0.45);
+  }
+
+  .side-nav__button--today {
+    color: #fb923c;
+  }
+
+  .side-nav__button--today.side-nav__button--active {
+    background: rgba(251, 146, 60, 0.15);
+    border-color: rgba(251, 146, 60, 0.45);
   }
 }
 

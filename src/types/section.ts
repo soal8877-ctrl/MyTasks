@@ -1,7 +1,8 @@
 export const TASK_SECTION_IDS = [
   'inbox',
   'active',
-  'laterTomorrow',
+  'today',
+  'laterDay',
   'laterWeek',
   'laterMonth',
   'laterYear',
@@ -12,7 +13,8 @@ export type TaskSection = (typeof TASK_SECTION_IDS)[number]
 const SECTION_LABELS: Record<TaskSection, string> = {
   inbox: 'Входящие',
   active: 'Актив',
-  laterTomorrow: 'Позже(завтра)',
+  today: 'Сегодня',
+  laterDay: 'Позже(день)',
   laterWeek: 'Позже(неделя)',
   laterMonth: 'Позже(месяц)',
   laterYear: 'Позже(год)',
@@ -36,18 +38,19 @@ export type SidebarNavItem =
       type: 'group'
       id: typeof LATER_DAY_GROUP_ID
       label: string
-      children: TaskSection[]
+      section: 'laterDay'
     }
 
-/** Порядок и вложенность пунктов левой панели (листья — id задач в storage). */
+/** Порядок левой панели: группа «день» рендерится из каталога подпапок. */
 export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { type: 'section', section: 'inbox' },
   { type: 'section', section: 'active' },
+  { type: 'section', section: 'today' },
   {
     type: 'group',
     id: LATER_DAY_GROUP_ID,
     label: 'Позже(день)',
-    children: ['laterTomorrow'],
+    section: 'laterDay',
   },
   { type: 'section', section: 'laterWeek' },
   { type: 'section', section: 'laterMonth' },
@@ -61,10 +64,14 @@ export function isTaskSection(value: unknown): value is TaskSection {
   )
 }
 
-/** Устаревшие id разделов после удаления «Завтра» / «Позже» */
+export function sectionsWithSubfolders(section: TaskSection): boolean {
+  return section === 'laterDay' || section === 'laterWeek'
+}
+
+/** Устаревшие id разделов (v2 и ранее). */
 export function normalizeTaskSection(value: unknown): TaskSection {
-  if (value === 'tomorrow') {
-    return 'laterTomorrow'
+  if (value === 'tomorrow' || value === 'laterTomorrow') {
+    return 'laterDay'
   }
   if (value === 'later') {
     return 'laterWeek'
@@ -75,6 +82,9 @@ export function normalizeTaskSection(value: unknown): TaskSection {
   return 'inbox'
 }
 
-export function laterDayGroupContains(section: TaskSection): boolean {
-  return section === 'laterTomorrow'
+export function laterDayGroupActive(
+  section: TaskSection,
+  subfolderId: string | null,
+): boolean {
+  return section === 'laterDay' && subfolderId !== null
 }

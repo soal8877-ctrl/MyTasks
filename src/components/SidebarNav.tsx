@@ -1,81 +1,92 @@
 import { type DragEvent, useEffect, useState } from 'react'
+import { defaultDayDropSubfolderId, getDaySubfolderLabel } from '../lib/dayFolders'
 import { TASK_DRAG_ID_MIME } from '../lib/drag'
 import {
+  daySubfolderLocation,
+  flatLocation,
+  locationKey,
+  locationsEqual,
+  type TaskListLocation,
+} from '../types/location'
+import {
   getSectionLabel,
-  laterDayGroupContains,
+  laterDayGroupActive,
   SIDEBAR_NAV_ITEMS,
   type TaskSection,
 } from '../types/section'
+import type { DaySubfolder } from '../types/subfolder'
 
 interface SidebarNavProps {
-  section: TaskSection
-  onSectionChange: (section: TaskSection) => void
-  onTaskDrop: (taskId: string, section: TaskSection) => void
+  location: TaskListLocation
+  daySubfolders: DaySubfolder[]
+  onLocationChange: (location: TaskListLocation) => void
+  onTaskDrop: (taskId: string, location: TaskListLocation) => void
 }
 
-function sectionButtonClass(
-  id: TaskSection,
-  section: TaskSection,
-  dropTarget: TaskSection | null,
+function navButtonClass(
+  isActive: boolean,
+  isDrop: boolean,
   nested: boolean,
+  variant: 'inbox' | 'today' | 'default',
 ): string {
   const classes = ['side-nav__button']
   if (nested) {
     classes.push('side-nav__button--nested')
   }
-  if (id === 'inbox') {
+  if (variant === 'inbox') {
     classes.push('side-nav__button--inbox')
   }
-  if (section === id) {
+  if (variant === 'today') {
+    classes.push('side-nav__button--today')
+  }
+  if (isActive) {
     classes.push('side-nav__button--active')
   }
-  if (dropTarget === id) {
+  if (isDrop) {
     classes.push('side-nav__button--drop')
   }
   return classes.join(' ')
 }
 
 export function SidebarNav({
-  section,
-  onSectionChange,
+  location,
+  daySubfolders,
+  onLocationChange,
   onTaskDrop,
 }: SidebarNavProps) {
-  const [dropTarget, setDropTarget] = useState<TaskSection | null>(null)
+  const [dropTargetKey, setDropTargetKey] = useState<string | null>(null)
   const [laterDayOpen, setLaterDayOpen] = useState(() =>
-    laterDayGroupContains(section),
+    laterDayGroupActive(location.section, location.subfolderId),
   )
 
   useEffect(() => {
-    if (laterDayGroupContains(section)) {
+    if (laterDayGroupActive(location.section, location.subfolderId)) {
       setLaterDayOpen(true)
     }
-  }, [section])
+  }, [location.section, location.subfolderId])
 
-  function handleDragOver(event: DragEvent<HTMLElement>, target: TaskSection) {
+  function handleDragOver(event: DragEvent<HTMLElement>, target: TaskListLocation) {
     if (!event.dataTransfer.types.includes(TASK_DRAG_ID_MIME)) {
       return
     }
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
-    setDropTarget(target)
+    setDropTargetKey(locationKey(target))
   }
 
-  function handleDragLeave(
-    event: DragEvent<HTMLElement>,
-    target: TaskSection,
-  ) {
+  function handleDragLeave(event: DragEvent<HTMLElement>, target: TaskListLocation) {
     const related = event.relatedTarget as Node | null
     if (related && event.currentTarget.contains(related)) {
       return
     }
-    if (dropTarget === target) {
-      setDropTarget(null)
+    if (dropTargetKey === locationKey(target)) {
+      setDropTargetKey(null)
     }
   }
 
-  function handleDrop(event: DragEvent<HTMLElement>, target: TaskSection) {
+  function handleDrop(event: DragEvent<HTMLElement>, target: TaskListLocation) {
     event.preventDefault()
-    setDropTarget(null)
+    setDropTargetKey(null)
     const taskId = event.dataTransfer.getData(TASK_DRAG_ID_MIME)
     if (!taskId) {
       return
@@ -83,22 +94,56 @@ export function SidebarNav({
     onTaskDrop(taskId, target)
   }
 
-  function renderSectionButton(id: TaskSection, nested: boolean) {
-    const label = getSectionLabel(id)
+  function renderFlatSection(section: TaskSection) {
+    const loc = flatLocation(section)
+    const key = locationKey(loc)
+    const variant = section === 'inbox' ? 'inbox' : section === 'today' ? 'today' : 'default'
     return (
       <button
         type="button"
-        className={sectionButtonClass(id, section, dropTarget, nested)}
-        aria-current={section === id ? 'page' : undefined}
-        onClick={() => onSectionChange(id)}
-        onDragOver={(event) => handleDragOver(event, id)}
-        onDragLeave={(event) => handleDragLeave(event, id)}
-        onDrop={(event) => handleDrop(event, id)}
+        className={navButtonClass(
+          locationsEqual(location, loc),
+          dropTargetKey === key,
+          false,
+          variant,
+        )}
+        aria-current={locationsEqual(location, loc) ? 'page' : undefined}
+        onClick={() => onLocationChange(loc)}
+        onDragOver={(event) => handleDragOver(event, loc)}
+        onDragLeave={(event) => handleDragLeave(event, loc)}
+        onDrop={(event) => handleDrop(event, loc)}
+      >
+        {getSectionLabel(section)}
+      </button>
+    )
+  }
+
+  function renderDaySubfolder(subfolderId: string) {
+    const loc = daySubfolderLocation(subfolderId)
+    const key = locationKey(loc)
+    const label = getDaySubfolderLabel(subfolderId, daySubfolders)
+    return (
+      <button
+        type="button"
+        className={navButtonClass(
+          locationsEqual(location, loc),
+          dropTargetKey === key,
+          true,
+          'default',
+        )}
+        aria-current={locationsEqual(location, loc) ? 'page' : undefined}
+        onClick={() => onLocationChange(loc)}
+        onDragOver={(event) => handleDragOver(event, loc)}
+        onDragLeave={(event) => handleDragLeave(event, loc)}
+        onDrop={(event) => handleDrop(event, loc)}
       >
         {label}
       </button>
     )
   }
+
+  const defaultDayDrop = daySubfolderLocation(defaultDayDropSubfolderId(daySubfolders))
+  const defaultDayDropKey = locationKey(defaultDayDrop)
 
   return (
     <nav className="side-panel" aria-label="Разделы задач">
@@ -108,14 +153,16 @@ export function SidebarNav({
           if (item.type === 'section') {
             return (
               <li key={item.section} className="side-nav__item">
-                {renderSectionButton(item.section, false)}
+                {renderFlatSection(item.section)}
               </li>
             )
           }
 
-          const dropSection = item.children[0]
-          const groupDropActive = dropTarget === dropSection
-          const groupChildActive = item.children.includes(section)
+          const groupDropActive = dropTargetKey === defaultDayDropKey
+          const groupChildActive = laterDayGroupActive(
+            location.section,
+            location.subfolderId,
+          )
 
           return (
             <li key={item.id} className="side-nav__item side-nav__item--group">
@@ -124,9 +171,9 @@ export function SidebarNav({
                 className={`side-nav__group-header${groupChildActive ? ' side-nav__group-header--open-section' : ''}${groupDropActive ? ' side-nav__button--drop' : ''}`}
                 aria-expanded={laterDayOpen}
                 onClick={() => setLaterDayOpen((open) => !open)}
-                onDragOver={(event) => handleDragOver(event, dropSection)}
-                onDragLeave={(event) => handleDragLeave(event, dropSection)}
-                onDrop={(event) => handleDrop(event, dropSection)}
+                onDragOver={(event) => handleDragOver(event, defaultDayDrop)}
+                onDragLeave={(event) => handleDragLeave(event, defaultDayDrop)}
+                onDrop={(event) => handleDrop(event, defaultDayDrop)}
               >
                 <span className="side-nav__group-chevron" aria-hidden>
                   {laterDayOpen ? '▾' : '▸'}
@@ -135,9 +182,9 @@ export function SidebarNav({
               </button>
               {laterDayOpen && (
                 <ul className="side-nav side-nav--nested">
-                  {item.children.map((childId) => (
-                    <li key={childId} className="side-nav__item">
-                      {renderSectionButton(childId, true)}
+                  {daySubfolders.map((sub) => (
+                    <li key={sub.id} className="side-nav__item">
+                      {renderDaySubfolder(sub.id)}
                     </li>
                   ))}
                 </ul>

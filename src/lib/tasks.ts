@@ -1,22 +1,43 @@
-import type { TaskSection } from '../types/section'
+import type { TaskListLocation } from '../types/location'
+import { sectionsWithSubfolders } from '../types/section'
+import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
 import type { Task, TaskStatus } from '../types/task'
 
 function nowIso(): string {
   return new Date().toISOString()
 }
 
-export function createTask(title: string, section: TaskSection = 'inbox'): Task | null {
+function normalizeSubfolderForSection(
+  section: TaskListLocation['section'],
+  subfolderId: string | null,
+): string | null {
+  if (!sectionsWithSubfolders(section)) {
+    return null
+  }
+  return subfolderId
+}
+
+export function createTask(
+  title: string,
+  location: TaskListLocation = { section: 'inbox', subfolderId: null },
+): Task | null {
   const trimmed = title.trim()
   if (!trimmed) {
     return null
   }
 
   const timestamp = nowIso()
+  let subfolderId = normalizeSubfolderForSection(location.section, location.subfolderId)
+  if (location.section === 'laterDay' && subfolderId === null) {
+    subfolderId = DAY_SUBFOLDER_TOMORROW_ID
+  }
+
   return {
     id: crypto.randomUUID(),
     title: trimmed,
     description: '',
-    section,
+    section: location.section,
+    subfolderId,
     status: 'active',
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -55,20 +76,49 @@ export function updateTaskDescription(
   )
 }
 
-export function updateTaskSection(
+export function updateTaskLocation(
   tasks: Task[],
   id: string,
-  section: TaskSection,
+  location: TaskListLocation,
 ): Task[] {
+  const subfolderId = normalizeSubfolderForSection(location.section, location.subfolderId)
+  const resolved: TaskListLocation = {
+    section: location.section,
+    subfolderId:
+      location.section === 'laterDay' && subfolderId === null
+        ? DAY_SUBFOLDER_TOMORROW_ID
+        : subfolderId,
+  }
+
   let changed = false
   const next = tasks.map((task) => {
-    if (task.id !== id || task.section === section) {
+    if (task.id !== id) {
+      return task
+    }
+    if (
+      task.section === resolved.section &&
+      (task.subfolderId ?? null) === (resolved.subfolderId ?? null)
+    ) {
       return task
     }
     changed = true
-    return { ...task, section, updatedAt: nowIso() }
+    return {
+      ...task,
+      section: resolved.section,
+      subfolderId: resolved.subfolderId,
+      updatedAt: nowIso(),
+    }
   })
   return changed ? next : tasks
+}
+
+/** @deprecated используйте updateTaskLocation */
+export function updateTaskSection(
+  tasks: Task[],
+  id: string,
+  section: TaskListLocation['section'],
+): Task[] {
+  return updateTaskLocation(tasks, id, { section, subfolderId: null })
 }
 
 export function deleteTask(tasks: Task[], id: string): Task[] {

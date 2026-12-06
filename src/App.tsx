@@ -4,18 +4,20 @@ import { TaskDescriptionPanel } from './components/TaskDescriptionPanel'
 import { TaskForm } from './components/TaskForm'
 import { TaskList } from './components/TaskList'
 import { UndoToast } from './components/UndoToast'
-import { filterTasksBySection } from './lib/filters'
-import { loadTasks, saveTasks } from './lib/storage'
+import { filterTasksByLocation } from './lib/filters'
+import { loadAppState, saveAppState } from './lib/storage'
 import {
   createTask,
   deleteTask,
   toggleTaskStatus,
   updateTaskDescription,
-  updateTaskSection,
+  updateTaskLocation,
   updateTaskTitle,
 } from './lib/tasks'
-import type { TaskSection } from './types/section'
+import { flatLocation, taskMatchesLocation, type TaskListLocation } from './types/location'
+import type { DaySubfolder, WeekSubfolder } from './types/subfolder'
 import type { Task } from './types/task'
+
 const UNDO_MS = 8_000
 
 interface PendingUndo {
@@ -24,15 +26,20 @@ interface PendingUndo {
 }
 
 function App() {
-  const [tasks, setTasks] = useState<Task[]>(() => loadTasks())
-  const [section, setSection] = useState<TaskSection>('inbox')
+  const initialState = useMemo(() => loadAppState(), [])
+  const [tasks, setTasks] = useState<Task[]>(() => initialState.tasks)
+  const [daySubfolders] = useState<DaySubfolder[]>(() => initialState.daySubfolders)
+  const [weekSubfolders] = useState<WeekSubfolder[]>(() => initialState.weekSubfolders)
+  const [location, setLocation] = useState<TaskListLocation>(() =>
+    flatLocation('inbox'),
+  )
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [pendingUndo, setPendingUndo] = useState<PendingUndo | null>(null)
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const tasksInSection = useMemo(
-    () => filterTasksBySection(tasks, section),
-    [tasks, section],
+  const tasksInLocation = useMemo(
+    () => filterTasksByLocation(tasks, location),
+    [tasks, location],
   )
 
   const selectedTask = useMemo(() => {
@@ -40,27 +47,27 @@ function App() {
       return null
     }
     const task = tasks.find((item) => item.id === selectedTaskId)
-    if (!task || task.section !== section) {
+    if (!task || !taskMatchesLocation(task, location)) {
       return null
     }
     return task
-  }, [tasks, selectedTaskId, section])
+  }, [tasks, selectedTaskId, location])
 
   const emptyMessage = 'Пока нет задач — добавьте первую'
 
   useEffect(() => {
-    saveTasks(tasks)
-  }, [tasks])
+    saveAppState({ tasks, daySubfolders, weekSubfolders })
+  }, [tasks, daySubfolders, weekSubfolders])
 
   useEffect(() => {
     if (selectedTaskId === null) {
       return
     }
     const task = tasks.find((item) => item.id === selectedTaskId)
-    if (!task || task.section !== section) {
+    if (!task || !taskMatchesLocation(task, location)) {
       setSelectedTaskId(null)
     }
-  }, [tasks, selectedTaskId, section])
+  }, [tasks, selectedTaskId, location])
 
   useEffect(() => {
     return () => {
@@ -86,13 +93,13 @@ function App() {
     }, UNDO_MS)
   }
 
-  function handleSectionChange(nextSection: TaskSection) {
-    setSection(nextSection)
+  function handleLocationChange(next: TaskListLocation) {
+    setLocation(next)
     setSelectedTaskId(null)
   }
 
   function handleAdd(title: string) {
-    const task = createTask(title, section)
+    const task = createTask(title, location)
     if (!task) {
       return
     }
@@ -112,9 +119,9 @@ function App() {
     setTasks((current) => updateTaskDescription(current, id, description))
   }
 
-  function handleTaskDrop(taskId: string, targetSection: TaskSection) {
-    setTasks((current) => updateTaskSection(current, taskId, targetSection))
-    setSection(targetSection)
+  function handleTaskDrop(taskId: string, target: TaskListLocation) {
+    setTasks((current) => updateTaskLocation(current, taskId, target))
+    setLocation(target)
     setSelectedTaskId(taskId)
   }
 
@@ -154,8 +161,9 @@ function App() {
     <div className="layout">
       <aside className="layout__side layout__side--left" aria-label="Левая панель">
         <SidebarNav
-          section={section}
-          onSectionChange={handleSectionChange}
+          location={location}
+          daySubfolders={daySubfolders}
+          onLocationChange={handleLocationChange}
           onTaskDrop={handleTaskDrop}
         />
       </aside>
@@ -165,7 +173,7 @@ function App() {
           <div className="app">
             <TaskForm onAdd={handleAdd} />
             <TaskList
-              tasks={tasksInSection}
+              tasks={tasksInLocation}
               selectedTaskId={selectedTaskId}
               emptyMessage={emptyMessage}
               onSelect={setSelectedTaskId}

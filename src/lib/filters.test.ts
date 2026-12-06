@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { daySubfolderLocation, flatLocation } from '../types/location'
 import type { Task } from '../types/task'
-import { filterTasksBySection } from './filters'
+import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
+import { filterTasksByLocation } from './filters'
 
 const tasks: Task[] = [
   {
@@ -8,6 +10,7 @@ const tasks: Task[] = [
     title: 'A',
     description: '',
     section: 'inbox',
+    subfolderId: null,
     status: 'active',
     createdAt: '',
     updatedAt: '',
@@ -15,17 +18,35 @@ const tasks: Task[] = [
   {
     id: '2',
     title: 'B',
-    description: 'Note',
-    section: 'laterTomorrow',
+    description: '',
+    section: 'today',
+    subfolderId: null,
+    status: 'active',
+    createdAt: '',
+    updatedAt: '',
+  },
+  {
+    id: '3',
+    title: 'C',
+    description: '',
+    section: 'laterDay',
+    subfolderId: DAY_SUBFOLDER_TOMORROW_ID,
     status: 'done',
     createdAt: '',
     updatedAt: '',
   },
 ]
 
-describe('filterTasksBySection', () => {
-  it('filters by section', () => {
-    expect(filterTasksBySection(tasks, 'inbox')).toEqual([tasks[0]])
-    expect(filterTasksBySection(tasks, 'laterTomorrow')).toEqual([tasks[1]])
+describe('filterTasksByLocation', () => {
+  it('filters flat sections', () => {
+    expect(filterTasksByLocation(tasks, flatLocation('inbox'))).toEqual([tasks[0]])
+    expect(filterTasksByLocation(tasks, flatLocation('today'))).toEqual([tasks[1]])
+  })
+
+  it('filters day subfolder', () => {
+    expect(
+      filterTasksByLocation(tasks, daySubfolderLocation(DAY_SUBFOLDER_TOMORROW_ID)),
+    ).toEqual([tasks[2]])
+    expect(filterTasksByLocation(tasks, flatLocation('laterWeek'))).toEqual([])
   })
 })

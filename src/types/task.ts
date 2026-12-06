@@ -7,9 +7,11 @@ export interface Task {
   title: string
   description: string
   section: TaskSection
+  /** Заполняется для «Позже(день)» и «Позже(неделя)»; иначе null. */
+  subfolderId: string | null
   status: TaskStatus
   createdAt: string
   updatedAt: string
 }
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
