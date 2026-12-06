@@ -3,7 +3,9 @@ import { TaskItem } from './TaskItem'
 
 interface TaskListProps {
   tasks: Task[]
+  selectedTaskId: string | null
   emptyMessage: string
+  onSelect: (id: string) => void
   onToggle: (id: string) => void
   onUpdateTitle: (id: string, title: string) => void
   onDelete: (id: string) => void
@@ -11,7 +13,9 @@ interface TaskListProps {
 
 export function TaskList({
   tasks,
+  selectedTaskId,
   emptyMessage,
+  onSelect,
   onToggle,
   onUpdateTitle,
   onDelete,
@@ -30,6 +34,8 @@ export function TaskList({
         <TaskItem
           key={task.id}
           task={task}
+          selected={task.id === selectedTaskId}
+          onSelect={onSelect}
           onToggle={onToggle}
           onUpdateTitle={onUpdateTitle}
           onDelete={onDelete}

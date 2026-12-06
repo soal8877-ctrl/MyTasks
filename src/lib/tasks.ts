@@ -1,10 +1,11 @@
+import type { TaskSection } from '../types/section'
 import type { Task, TaskStatus } from '../types/task'
 
 function nowIso(): string {
   return new Date().toISOString()
 }
 
-export function createTask(title: string): Task | null {
+export function createTask(title: string, section: TaskSection = 'inbox'): Task | null {
   const trimmed = title.trim()
   if (!trimmed) {
     return null
@@ -14,6 +15,8 @@ export function createTask(title: string): Task | null {
   return {
     id: crypto.randomUUID(),
     title: trimmed,
+    description: '',
+    section,
     status: 'active',
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -40,6 +43,16 @@ export function toggleTaskStatus(tasks: Task[], id: string): Task[] {
     const nextStatus: TaskStatus = task.status === 'active' ? 'done' : 'active'
     return { ...task, status: nextStatus, updatedAt: nowIso() }
   })
+}
+
+export function updateTaskDescription(
+  tasks: Task[],
+  id: string,
+  description: string,
+): Task[] {
+  return tasks.map((task) =>
+    task.id === id ? { ...task, description, updatedAt: nowIso() } : task,
+  )
 }
 
 export function deleteTask(tasks: Task[], id: string): Task[] {

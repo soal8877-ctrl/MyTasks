@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FilterBar } from './components/FilterBar'
+import { SidebarNav } from './components/SidebarNav'
+import { TaskDescriptionPanel } from './components/TaskDescriptionPanel'
 import { TaskForm } from './components/TaskForm'
 import { TaskList } from './components/TaskList'
 import { UndoToast } from './components/UndoToast'
-import { countTasks, filterTasks } from './lib/filters'
+import { filterTasksBySection } from './lib/filters'
 import { loadTasks, saveTasks } from './lib/storage'
 import {
   createTask,
   deleteTask,
   toggleTaskStatus,
+  updateTaskDescription,
   updateTaskTitle,
 } from './lib/tasks'
-import type { TaskFilter } from './types/filter'
+import type { TaskSection } from './types/section'
 import type { Task } from './types/task'
-import './App.css'
-
 const UNDO_MS = 8_000
 
 interface PendingUndo {
@@ -24,25 +24,32 @@ interface PendingUndo {
 
 function App() {
   const [tasks, setTasks] = useState<Task[]>(() => loadTasks())
-  const [filter, setFilter] = useState<TaskFilter>('all')
+  const [section, setSection] = useState<TaskSection>('inbox')
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [pendingUndo, setPendingUndo] = useState<PendingUndo | null>(null)
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const { active: activeCount, done: doneCount } = useMemo(
-    () => countTasks(tasks),
-    [tasks],
+  const tasksInSection = useMemo(
+    () => filterTasksBySection(tasks, section),
+    [tasks, section],
   )
 
-  const visibleTasks = useMemo(() => filterTasks(tasks, filter), [tasks, filter])
+  const selectedTask = useMemo(
+    () => tasks.find((task) => task.id === selectedTaskId) ?? null,
+    [tasks, selectedTaskId],
+  )
 
-  const emptyMessage =
-    tasks.length === 0
-      ? 'Пока нет задач — добавьте первую'
-      : 'Нет задач для выбранного фильтра'
+  const emptyMessage = 'Пока нет задач — добавьте первую'
 
   useEffect(() => {
     saveTasks(tasks)
   }, [tasks])
+
+  useEffect(() => {
+    if (selectedTaskId !== null && !tasks.some((task) => task.id === selectedTaskId)) {
+      setSelectedTaskId(null)
+    }
+  }, [tasks, selectedTaskId])
 
   useEffect(() => {
     return () => {
@@ -69,11 +76,12 @@ function App() {
   }
 
   function handleAdd(title: string) {
-    const task = createTask(title)
+    const task = createTask(title, section)
     if (!task) {
       return
     }
     setTasks((current) => [task, ...current])
+    setSelectedTaskId(task.id)
   }
 
   function handleToggle(id: string) {
@@ -84,6 +92,10 @@ function App() {
     setTasks((current) => updateTaskTitle(current, id, title))
   }
 
+  function handleUpdateDescription(id: string, description: string) {
+    setTasks((current) => updateTaskDescription(current, id, description))
+  }
+
   function handleDelete(id: string) {
     const index = tasks.findIndex((task) => task.id === id)
     if (index === -1) {
@@ -91,6 +103,9 @@ function App() {
     }
     const task = tasks[index]
     scheduleUndo({ task, index })
+    if (selectedTaskId === id) {
+      setSelectedTaskId(null)
+    }
     setTasks((current) => deleteTask(current, id))
   }
 
@@ -110,31 +125,45 @@ function App() {
       next.splice(insertAt, 0, task)
       return next
     })
+    setSelectedTaskId(task.id)
   }
 
   return (
-    <div className="app">
-      <header className="app__header">
-        <h1>MyTasks</h1>
-        <p className="app__tagline">Менеджер задач</p>
-      </header>
+    <div className="layout">
+      <aside className="layout__side layout__side--left" aria-label="Левая панель">
+        <SidebarNav section={section} onSectionChange={setSection} />
+      </aside>
 
-      <main className="app__main">
-        <TaskForm onAdd={handleAdd} />
-        <FilterBar
-          filter={filter}
-          activeCount={activeCount}
-          doneCount={doneCount}
-          onFilterChange={setFilter}
-        />
-        <TaskList
-          tasks={visibleTasks}
-          emptyMessage={emptyMessage}
-          onToggle={handleToggle}
-          onUpdateTitle={handleUpdateTitle}
-          onDelete={handleDelete}
-        />
-      </main>
+      <div className="layout__workspace">
+        <section className="layout__center" aria-label="Список задач">
+          <div className="app">
+            <header className="app__header">
+              <h1>MyTasks</h1>
+              <p className="app__tagline">Менеджер задач</p>
+            </header>
+
+            <main className="app__main">
+              <TaskForm onAdd={handleAdd} />
+              <TaskList
+                tasks={tasksInSection}
+                selectedTaskId={selectedTaskId}
+                emptyMessage={emptyMessage}
+                onSelect={setSelectedTaskId}
+                onToggle={handleToggle}
+                onUpdateTitle={handleUpdateTitle}
+                onDelete={handleDelete}
+              />
+            </main>
+          </div>
+        </section>
+
+        <aside className="layout__right" aria-label="Правая панель">
+          <TaskDescriptionPanel
+            task={selectedTask}
+            onDescriptionChange={handleUpdateDescription}
+          />
+        </aside>
+      </div>
 
       {pendingUndo !== null && (
         <UndoToast message="Задача удалена" onUndo={handleUndoDelete} />

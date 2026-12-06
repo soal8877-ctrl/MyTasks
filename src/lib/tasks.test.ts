@@ -14,6 +14,8 @@ function sampleTask(overrides: Partial<Task> = {}): Task {
   return {
     id: taskId,
     title: 'Buy milk',
+    description: '',
+    section: 'inbox',
     status: 'active',
     createdAt: fixedNow,
     updatedAt: fixedNow,
@@ -38,6 +40,8 @@ describe('createTask', () => {
     expect(task).toEqual({
       id: taskId,
       title: 'New task',
+      description: '',
+      section: 'inbox',
       status: 'active',
       createdAt: fixedNow,
       updatedAt: fixedNow,

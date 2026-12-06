@@ -1,5 +1,10 @@
 import type { TaskFilter } from '../types/filter'
+import type { TaskSection } from '../types/section'
 import type { Task } from '../types/task'
+
+export function filterTasksBySection(tasks: Task[], section: TaskSection): Task[] {
+  return tasks.filter((task) => task.section === section)
+}
 
 export function filterTasks(tasks: Task[], filter: TaskFilter): Task[] {
   switch (filter) {

@@ -3,12 +3,21 @@ import type { Task } from '../types/task'
 
 interface TaskItemProps {
   task: Task
+  selected: boolean
+  onSelect: (id: string) => void
   onToggle: (id: string) => void
   onUpdateTitle: (id: string, title: string) => void
   onDelete: (id: string) => void
 }
 
-export function TaskItem({ task, onToggle, onUpdateTitle, onDelete }: TaskItemProps) {
+export function TaskItem({
+  task,
+  selected,
+  onSelect,
+  onToggle,
+  onUpdateTitle,
+  onDelete,
+}: TaskItemProps) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(task.title)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -44,7 +53,9 @@ export function TaskItem({ task, onToggle, onUpdateTitle, onDelete }: TaskItemPr
   const isDone = task.status === 'done'
 
   return (
-    <li className={`task-item${isDone ? ' task-item--done' : ''}`}>
+    <li
+      className={`task-item${isDone ? ' task-item--done' : ''}${selected ? ' task-item--selected' : ''}`}
+    >
       <input
         type="checkbox"
         className="task-item__checkbox"
@@ -77,8 +88,9 @@ export function TaskItem({ task, onToggle, onUpdateTitle, onDelete }: TaskItemPr
         <button
           type="button"
           className="task-item__title"
+          onClick={() => onSelect(task.id)}
           onDoubleClick={startEditing}
-          title="Двойной клик для редактирования"
+          title="Клик — выбрать, двойной клик — редактировать"
         >
           {task.title}
         </button>

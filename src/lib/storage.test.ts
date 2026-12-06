@@ -5,6 +5,8 @@ import { STORAGE_KEY, loadTasks, saveTasks } from './storage'
 const task: Task = {
   id: '1',
   title: 'Test',
+  description: '',
+  section: 'inbox',
   status: 'active',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -68,6 +70,30 @@ describe('storage', () => {
   it('migrates legacy array payload', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([task]))
     expect(loadTasks()).toEqual([task])
+  })
+
+  it('migrates schema v1 tasks with defaults', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        tasks: [
+          {
+            id: '1',
+            title: 'Legacy',
+            status: 'active',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      }),
+    )
+    expect(loadTasks()).toEqual([
+      {
+        ...task,
+        title: 'Legacy',
+      },
+    ])
   })
 
   it('drops invalid task entries', () => {
