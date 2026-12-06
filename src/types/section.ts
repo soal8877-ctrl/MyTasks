@@ -9,13 +9,49 @@ export const TASK_SECTION_IDS = [
 
 export type TaskSection = (typeof TASK_SECTION_IDS)[number]
 
-export const TASK_SECTIONS: { id: TaskSection; label: string }[] = [
-  { id: 'inbox', label: 'Входящие' },
-  { id: 'active', label: 'Актив' },
-  { id: 'laterTomorrow', label: 'Позже(день)' },
-  { id: 'laterWeek', label: 'Позже(неделя)' },
-  { id: 'laterMonth', label: 'Позже(месяц)' },
-  { id: 'laterYear', label: 'Позже(год)' },
+const SECTION_LABELS: Record<TaskSection, string> = {
+  inbox: 'Входящие',
+  active: 'Актив',
+  laterTomorrow: 'Позже(завтра)',
+  laterWeek: 'Позже(неделя)',
+  laterMonth: 'Позже(месяц)',
+  laterYear: 'Позже(год)',
+}
+
+export function getSectionLabel(id: TaskSection): string {
+  return SECTION_LABELS[id]
+}
+
+export const TASK_SECTIONS: { id: TaskSection; label: string }[] =
+  TASK_SECTION_IDS.map((id) => ({
+    id,
+    label: SECTION_LABELS[id],
+  }))
+
+export const LATER_DAY_GROUP_ID = 'laterDay' as const
+
+export type SidebarNavItem =
+  | { type: 'section'; section: TaskSection }
+  | {
+      type: 'group'
+      id: typeof LATER_DAY_GROUP_ID
+      label: string
+      children: TaskSection[]
+    }
+
+/** Порядок и вложенность пунктов левой панели (листья — id задач в storage). */
+export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
+  { type: 'section', section: 'inbox' },
+  { type: 'section', section: 'active' },
+  {
+    type: 'group',
+    id: LATER_DAY_GROUP_ID,
+    label: 'Позже(день)',
+    children: ['laterTomorrow'],
+  },
+  { type: 'section', section: 'laterWeek' },
+  { type: 'section', section: 'laterMonth' },
+  { type: 'section', section: 'laterYear' },
 ]
 
 export function isTaskSection(value: unknown): value is TaskSection {
@@ -37,4 +73,8 @@ export function normalizeTaskSection(value: unknown): TaskSection {
     return value
   }
   return 'inbox'
+}
+
+export function laterDayGroupContains(section: TaskSection): boolean {
+  return section === 'laterTomorrow'
 }
