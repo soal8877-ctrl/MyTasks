@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
 import { SCHEMA_VERSION, type Task } from '../types/task'
 import { defaultDaySubfolders } from './dayFolders'
+import { defaultWeekSubfolders } from './weekFolders'
 import { EMPTY_DAY_RITUAL_STATE } from '../types/dayRitual'
 import { EMPTY_RITUAL_META } from '../types/ritual'
 import { STORAGE_KEY, loadAppState, loadTasks, saveAppState, saveTasks } from './storage'
@@ -55,13 +56,14 @@ describe('storage', () => {
   it('returns empty list when nothing stored', () => {
     expect(loadTasks()).toEqual([])
     expect(loadAppState().daySubfolders).toEqual(defaultDaySubfolders())
+    expect(loadAppState().weekSubfolders).toEqual(defaultWeekSubfolders())
   })
 
   it('round-trips v3 state', () => {
     saveAppState({
       tasks: [task],
       daySubfolders: defaultDaySubfolders(),
-      weekSubfolders: [],
+      weekSubfolders: defaultWeekSubfolders(),
       ritualMeta: { lastCompletedCalendarDate: '2026-12-06' },
       dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
     })
@@ -71,7 +73,7 @@ describe('storage', () => {
     expect(loadAppState()).toEqual({
       tasks: [task],
       daySubfolders: defaultDaySubfolders(),
-      weekSubfolders: [],
+      weekSubfolders: defaultWeekSubfolders(),
       ritualMeta: { lastCompletedCalendarDate: '2026-12-06' },
       dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
     })
@@ -88,6 +90,27 @@ describe('storage', () => {
     saveTasks([task, { ...task, id: '2', title: 'Two' }])
     expect(loadAppState().tasks).toHaveLength(2)
     expect(loadAppState().daySubfolders).toEqual(defaultDaySubfolders())
+    expect(loadAppState().weekSubfolders).toEqual(defaultWeekSubfolders())
+  })
+
+  it('fills default week subfolders when stored catalog is empty', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: SCHEMA_VERSION,
+        tasks: [],
+        daySubfolders: defaultDaySubfolders(),
+        weekSubfolders: [],
+        ritualMeta: { ...EMPTY_RITUAL_META },
+        dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
+      }),
+    )
+    expect(loadAppState().weekSubfolders.map((f) => f.label)).toEqual([
+      '07 – 13 дек',
+      '14 – 20 дек',
+      '21 – 27 дек',
+      '28 – 03 янв',
+    ])
   })
 
   it('returns empty list for corrupted json', () => {
@@ -161,5 +184,6 @@ describe('storage', () => {
       }),
     )
     expect(loadTasks()).toEqual([task])
+    expect(loadAppState().weekSubfolders).toEqual(defaultWeekSubfolders())
   })
 })

@@ -1,4 +1,5 @@
 import { defaultDaySubfolders, parseDaySubfolders } from './dayFolders'
+import { defaultWeekSubfolders, parseWeekSubfolders } from './weekFolders'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
 import type { DaySubfolder, WeekSubfolder } from '../types/subfolder'
 import { normalizeTaskSection, sectionsWithSubfolders } from '../types/section'
@@ -129,24 +130,6 @@ function parseTasks(raw: unknown): Task[] {
   return tasks
 }
 
-function parseWeekSubfolders(raw: unknown): WeekSubfolder[] {
-  if (!Array.isArray(raw)) {
-    return []
-  }
-  const parsed: WeekSubfolder[] = []
-  for (const item of raw) {
-    if (typeof item !== 'object' || item === null) {
-      continue
-    }
-    const record = item as Record<string, unknown>
-    if (typeof record.id !== 'string' || typeof record.label !== 'string') {
-      continue
-    }
-    parsed.push({ id: record.id, label: record.label })
-  }
-  return parsed
-}
-
 function migratePayload(parsed: unknown): MigratedPayload | null {
   if (typeof parsed !== 'object' || parsed === null) {
     return null
@@ -165,7 +148,7 @@ function migratePayload(parsed: unknown): MigratedPayload | null {
       schemaVersion: SCHEMA_VERSION,
       tasks: parseTasks(parsed),
       daySubfolders: defaultDaySubfolders(),
-      weekSubfolders: [],
+      weekSubfolders: defaultWeekSubfolders(),
       ritualMeta: { ...EMPTY_RITUAL_META },
       dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
     }
@@ -181,7 +164,7 @@ function migratePayload(parsed: unknown): MigratedPayload | null {
       ? parseDaySubfolders(record.daySubfolders)
       : defaultDaySubfolders()
   const weekSubfolders =
-    version >= 3 ? parseWeekSubfolders(record.weekSubfolders) : []
+    version >= 3 ? parseWeekSubfolders(record.weekSubfolders) : defaultWeekSubfolders()
 
   const ritualMeta =
     version >= 3 ? parseRitualMeta(record.ritualMeta) : { ...EMPTY_RITUAL_META }
@@ -201,26 +184,38 @@ function migratePayload(parsed: unknown): MigratedPayload | null {
 const EMPTY_STATE: AppPersistedState = {
   tasks: [],
   daySubfolders: defaultDaySubfolders(),
-  weekSubfolders: [],
+  weekSubfolders: defaultWeekSubfolders(),
   ritualMeta: { ...EMPTY_RITUAL_META },
   dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
 }
 
 export function loadAppState(): AppPersistedState {
   if (typeof localStorage === 'undefined') {
-    return { ...EMPTY_STATE, daySubfolders: defaultDaySubfolders() }
+    return {
+      ...EMPTY_STATE,
+      daySubfolders: defaultDaySubfolders(),
+      weekSubfolders: defaultWeekSubfolders(),
+    }
   }
 
   const raw = localStorage.getItem(STORAGE_KEY)
   if (raw === null) {
-    return { ...EMPTY_STATE, daySubfolders: defaultDaySubfolders() }
+    return {
+      ...EMPTY_STATE,
+      daySubfolders: defaultDaySubfolders(),
+      weekSubfolders: defaultWeekSubfolders(),
+    }
   }
 
   try {
     const parsed: unknown = JSON.parse(raw)
     const payload = migratePayload(parsed)
     if (!payload) {
-      return { ...EMPTY_STATE, daySubfolders: defaultDaySubfolders() }
+      return {
+        ...EMPTY_STATE,
+        daySubfolders: defaultDaySubfolders(),
+        weekSubfolders: defaultWeekSubfolders(),
+      }
     }
     return {
       tasks: payload.tasks,
