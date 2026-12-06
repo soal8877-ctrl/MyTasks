@@ -125,10 +125,11 @@
 
 .side-nav__group-chevron {
   flex-shrink: 0;
-  width: 1rem;
+  width: 1.35rem;
   text-align: center;
-  font-size: 0.75rem;
-  color: var(--text);
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--text-h);
 }
 
 .side-nav__group-label {
