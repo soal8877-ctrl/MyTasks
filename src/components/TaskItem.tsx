@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Task } from '../types/task'
+
+interface TaskItemProps {
+  task: Task
+  onToggle: (id: string) => void
+  onUpdateTitle: (id: string, title: string) => void
+  onDelete: (id: string) => void
+}
+
+export function TaskItem({ task, onToggle, onUpdateTitle, onDelete }: TaskItemProps) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(task.title)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!editing) {
+      setDraft(task.title)
+    }
+  }, [task.title, editing])
+
+  useEffect(() => {
+    if (editing) {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }
+  }, [editing])
+
+  function startEditing() {
+    setDraft(task.title)
+    setEditing(true)
+  }
+
+  function commitEdit() {
+    setEditing(false)
+    onUpdateTitle(task.id, draft)
+  }
+
+  function cancelEdit() {
+    setDraft(task.title)
+    setEditing(false)
+  }
+
+  const isDone = task.status === 'done'
+
+  return (
+    <li className={`task-item${isDone ? ' task-item--done' : ''}`}>
+      <input
+        type="checkbox"
+        className="task-item__checkbox"
+        checked={isDone}
+        onChange={() => onToggle(task.id)}
+        aria-label={isDone ? 'Отметить как активную' : 'Отметить как выполненную'}
+      />
+
+      {editing ? (
+        <input
+          ref={inputRef}
+          type="text"
+          className="task-item__edit"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commitEdit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              commitEdit()
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              cancelEdit()
+            }
+          }}
+          aria-label="Редактирование названия задачи"
+        />
+      ) : (
+        <button
+          type="button"
+          className="task-item__title"
+          onDoubleClick={startEditing}
+          title="Двойной клик для редактирования"
+        >
+          {task.title}
+        </button>
+      )}
+
+      <div className="task-item__actions">
+        {!editing && (
+          <button
+            type="button"
+            className="task-item__action"
+            onClick={startEditing}
+            aria-label="Редактировать"
+          >
+            Изменить
+          </button>
+        )}
+        <button
+          type="button"
+          className="task-item__action task-item__action--danger"
+          onClick={() => onDelete(task.id)}
+          aria-label="Удалить"
+        >
+          Удалить
+        </button>
+      </div>
+    </li>
+  )
+}
