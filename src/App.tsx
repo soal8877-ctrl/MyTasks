@@ -8,7 +8,8 @@ import { UndoToast } from './components/UndoToast'
 import { filterTasksByLocation } from './lib/filters'
 import { formatLocalCalendarDate, needsRitualForToday } from './lib/rituals/calendar'
 import { runRitualOnOpen } from './lib/rituals/runOnOpen'
-import { loadAppState, saveAppState } from './lib/storage'
+import { downloadBackup, parseBackupFileText } from './lib/backup'
+import { loadAppState, saveAppState, type AppPersistedState } from './lib/storage'
 import {
   createTask,
   deleteTask,
@@ -172,6 +173,58 @@ function App() {
     setSelectedTaskId(null)
   }
 
+  function currentPersistedState(): AppPersistedState {
+    return {
+      tasks,
+      daySubfolders,
+      weekSubfolders,
+      ritualMeta,
+      dayRitualState,
+    }
+  }
+
+  function applyImportedState(state: AppPersistedState) {
+    setTasks(state.tasks)
+    setDaySubfolders(state.daySubfolders)
+    setWeekSubfolders(state.weekSubfolders)
+    setRitualMeta(state.ritualMeta)
+    setDayRitualState(state.dayRitualState)
+    setLocation(flatLocation('inbox'))
+    setSelectedTaskId(null)
+    setPendingUndo(null)
+    clearUndoTimer()
+    saveAppState(state)
+  }
+
+  function handleExportBackup() {
+    downloadBackup(currentPersistedState())
+  }
+
+  async function handleImportBackupFile(file: File) {
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      window.alert('Не удалось прочитать файл.')
+      return
+    }
+
+    const preview = parseBackupFileText(text)
+    if (!preview.ok) {
+      window.alert(preview.error)
+      return
+    }
+
+    const confirmed = window.confirm(
+      'Текущие данные в браузере будут заменены содержимым файла. Продолжить?',
+    )
+    if (!confirmed) {
+      return
+    }
+
+    applyImportedState(preview.state)
+  }
+
   function handleAdd(title: string) {
     const task = createTask(title, location)
     if (!task) {
@@ -267,6 +320,8 @@ function App() {
             <TaskDescriptionPanel
               task={selectedTask}
               onDescriptionChange={handleUpdateDescription}
+              onExportBackup={handleExportBackup}
+              onImportBackupFile={handleImportBackupFile}
             />
           </aside>
         </div>

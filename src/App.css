@@ -233,10 +233,48 @@
   padding: 1.5rem 1rem 1.5rem 0.75rem;
 }
 
+.task-description__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
 .task-description__label {
   display: block;
   font-weight: 600;
   color: var(--text-h);
+  flex: 1 1 auto;
+  min-width: 8rem;
+}
+
+.task-description__backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.task-description__backup-btn {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--text-h);
+  cursor: pointer;
+  background: var(--panel-input-bg);
+  border: 1px solid #c9ced6;
+  border-radius: 6px;
+}
+
+.task-description__backup-btn:hover {
+  border-color: #93c5fd;
+  background: var(--panel-bg);
+}
+
+.task-description__file-input {
+  display: none;
 }
 
 .task-description__field {

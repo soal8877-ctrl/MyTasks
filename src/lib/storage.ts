@@ -130,6 +130,33 @@ function parseTasks(raw: unknown): Task[] {
   return tasks
 }
 
+/** Объект для `localStorage` и JSON-бэкапа (без `exportedAt`). */
+export function toPersistedPayload(state: AppPersistedState): MigratedPayload {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    tasks: state.tasks,
+    daySubfolders: state.daySubfolders,
+    weekSubfolders: state.weekSubfolders,
+    ritualMeta: state.ritualMeta,
+    dayRitualState: state.dayRitualState,
+  }
+}
+
+/** Импорт из JSON-бэкапа или сырого payload; `null` при ошибке или неизвестной версии. */
+export function parseAppStateFromJson(parsed: unknown): AppPersistedState | null {
+  const payload = migratePayload(parsed)
+  if (!payload) {
+    return null
+  }
+  return {
+    tasks: payload.tasks,
+    daySubfolders: payload.daySubfolders,
+    weekSubfolders: payload.weekSubfolders,
+    ritualMeta: payload.ritualMeta,
+    dayRitualState: payload.dayRitualState,
+  }
+}
+
 function migratePayload(parsed: unknown): MigratedPayload | null {
   if (typeof parsed !== 'object' || parsed === null) {
     return null
@@ -234,15 +261,7 @@ export function saveAppState(state: AppPersistedState): void {
     return
   }
 
-  const payload = {
-    schemaVersion: SCHEMA_VERSION,
-    tasks: state.tasks,
-    daySubfolders: state.daySubfolders,
-    weekSubfolders: state.weekSubfolders,
-    ritualMeta: state.ritualMeta,
-    dayRitualState: state.dayRitualState,
-  }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(toPersistedPayload(state)))
 }
 
 export function loadTasks(): Task[] {
