@@ -53,8 +53,11 @@
 }
 
 .layout__right {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  min-height: 100%;
+  min-height: 0;
+  align-self: stretch;
 }
 
 .side-panel {
@@ -227,14 +230,18 @@
 
 .task-description {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.75rem;
+  min-height: 0;
   height: 100%;
-  padding: 1.5rem 1rem 1.5rem 0.75rem;
+  padding: 1.5rem 1rem 1.25rem 0.75rem;
+  box-sizing: border-box;
 }
 
 .task-description__header {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
@@ -279,15 +286,16 @@
 
 .task-description__field {
   display: block;
+  flex: 1 1 auto;
   width: 100%;
-  min-height: 14rem;
+  min-height: 6rem;
   padding: 0.75rem;
   line-height: 1.45;
   color: var(--text-h);
   background: var(--panel-input-bg);
   border: 1px solid #c9ced6;
   border-radius: 8px;
-  resize: vertical;
+  resize: none;
 }
 
 .task-description__field:focus {
