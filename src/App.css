@@ -431,31 +431,32 @@
 }
 
 .task-description__prosemirror .spoiler-body {
-  display: grid;
-  grid-template-rows: 0fr;
   margin-left: 1.45rem;
   overflow: hidden;
-  transition: grid-template-rows 0.25s ease;
 }
 
-.task-description__prosemirror .spoiler-block[data-open='true'] .spoiler-body {
-  grid-template-rows: 1fr;
-}
-
-.task-description__prosemirror .spoiler-body > * {
-  min-height: 0;
-  overflow: hidden;
-}
-
+/* Закрыто: тело не занимает места (visibility:hidden оставляло «пустую» высоту). */
 .task-description__prosemirror .spoiler-block:not([data-open='true']) .spoiler-body {
-  margin-top: 0;
-  pointer-events: none;
-  visibility: hidden;
+  display: none;
+  margin: 0;
+  padding: 0;
 }
 
 .task-description__prosemirror .spoiler-block[data-open='true'] .spoiler-body {
-  visibility: visible;
-  pointer-events: auto;
+  display: block;
+  animation: spoiler-body-in 0.22s ease;
+}
+
+@keyframes spoiler-body-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .task-description__prosemirror .spoiler-block[data-open='true'] .spoiler-body p {
