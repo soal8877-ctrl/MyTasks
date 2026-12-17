@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WeekSubfolder } from '../../types/subfolder'
+import { DEFAULT_TASK_DESCRIPTION_FIELDS } from '../taskDefaults'
 import type { Task } from '../../types/task'
 import { runMonthFirstRitual } from './monthFirstRitual'
 
@@ -11,7 +12,7 @@ function weekTask(id: string, subfolderId: string): Task {
   return {
     id,
     title: id,
-    description: '',
+    ...DEFAULT_TASK_DESCRIPTION_FIELDS,
     section: 'laterWeek',
     subfolderId,
     status: 'active',

@@ -14,7 +14,7 @@ import {
   createTask,
   deleteTask,
   toggleTaskStatus,
-  updateTaskDescription,
+  updateTaskDescriptionDoc,
   updateTaskLocation,
   updateTaskTitle,
 } from './lib/tasks'
@@ -22,6 +22,7 @@ import { flatLocation, taskMatchesLocation, type TaskListLocation } from './type
 import type { DayRitualState } from './types/dayRitual'
 import type { RitualMeta } from './types/ritual'
 import type { DaySubfolder, WeekSubfolder } from './types/subfolder'
+import type { JSONContent } from '@tiptap/core'
 import type { Task } from './types/task'
 
 const UNDO_MS = 8_000
@@ -242,8 +243,12 @@ function App() {
     setTasks((current) => updateTaskTitle(current, id, title))
   }
 
-  function handleUpdateDescription(id: string, description: string) {
-    setTasks((current) => updateTaskDescription(current, id, description))
+  function handleUpdateDescriptionDoc(
+    id: string,
+    descriptionDoc: JSONContent,
+    plainText: string,
+  ) {
+    setTasks((current) => updateTaskDescriptionDoc(current, id, descriptionDoc, plainText))
   }
 
   function handleTaskDrop(taskId: string, target: TaskListLocation) {
@@ -319,7 +324,7 @@ function App() {
           <aside className="layout__right" aria-label="Правая панель">
             <TaskDescriptionPanel
               task={selectedTask}
-              onDescriptionChange={handleUpdateDescription}
+              onDescriptionDocChange={handleUpdateDescriptionDoc}
               onExportBackup={handleExportBackup}
               onImportBackupFile={handleImportBackupFile}
             />

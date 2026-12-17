@@ -5,6 +5,7 @@ import type { DaySubfolder, WeekSubfolder } from '../types/subfolder'
 import { normalizeTaskSection, sectionsWithSubfolders } from '../types/section'
 import { EMPTY_DAY_RITUAL_STATE, type DayRitualState } from '../types/dayRitual'
 import { EMPTY_RITUAL_META, type RitualMeta } from '../types/ritual'
+import { normalizeTaskDescription } from './descriptionDoc'
 import { SCHEMA_VERSION, type Task } from '../types/task'
 
 export const STORAGE_KEY = 'mytasks:data'
@@ -91,10 +92,13 @@ function toTask(record: Record<string, unknown>): Task | null {
     subfolderId = null
   }
 
+  const { description, descriptionDoc } = normalizeTaskDescription(record)
+
   return {
     id: record.id,
     title: record.title,
-    description: typeof record.description === 'string' ? record.description : '',
+    description,
+    descriptionDoc,
     section,
     subfolderId,
     status: record.status,

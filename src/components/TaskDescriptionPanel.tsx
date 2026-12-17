@@ -1,20 +1,25 @@
 import { useRef, type ChangeEvent } from 'react'
+import type { JSONContent } from '@tiptap/core'
 import type { Task } from '../types/task'
+import { TaskDescriptionEditor } from './TaskDescriptionEditor'
 
 interface TaskDescriptionPanelProps {
   task: Task | null
-  onDescriptionChange: (id: string, description: string) => void
+  onDescriptionDocChange: (
+    id: string,
+    descriptionDoc: JSONContent,
+    plainText: string,
+  ) => void
   onExportBackup: () => void
   onImportBackupFile: (file: File) => void
 }
 
 export function TaskDescriptionPanel({
   task,
-  onDescriptionChange,
+  onDescriptionDocChange,
   onExportBackup,
   onImportBackupFile,
 }: TaskDescriptionPanelProps) {
-  const textareaId = 'task-description'
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -28,9 +33,7 @@ export function TaskDescriptionPanel({
   return (
     <div className="side-panel task-description">
       <div className="task-description__header">
-        <label className="task-description__label" htmlFor={textareaId}>
-          Описание задачи:
-        </label>
+        <span className="task-description__label">Описание задачи:</span>
         <div className="task-description__backup-actions">
           <button
             type="button"
@@ -57,20 +60,7 @@ export function TaskDescriptionPanel({
           />
         </div>
       </div>
-      <textarea
-        id={textareaId}
-        className="task-description__field"
-        placeholder={
-          task ? 'Добавьте подробности…' : 'Выберите задачу в списке по центру'
-        }
-        value={task?.description ?? ''}
-        disabled={task === null}
-        onChange={(event) => {
-          if (task) {
-            onDescriptionChange(task.id, event.target.value)
-          }
-        }}
-      />
+      <TaskDescriptionEditor task={task} onChange={onDescriptionDocChange} />
     </div>
   )
 }

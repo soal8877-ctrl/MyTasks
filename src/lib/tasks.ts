@@ -1,6 +1,11 @@
 import type { TaskListLocation } from '../types/location'
 import { sectionsWithSubfolders } from '../types/section'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
+import type { JSONContent } from '@tiptap/core'
+import {
+  emptyDescriptionDocForNewTask,
+  plainTextFromDescriptionDoc,
+} from './descriptionDoc'
 import type { Task, TaskStatus } from '../types/task'
 
 function nowIso(): string {
@@ -36,6 +41,7 @@ export function createTask(
     id: crypto.randomUUID(),
     title: trimmed,
     description: '',
+    descriptionDoc: emptyDescriptionDocForNewTask(),
     section: location.section,
     subfolderId,
     status: 'active',
@@ -66,13 +72,17 @@ export function toggleTaskStatus(tasks: Task[], id: string): Task[] {
   })
 }
 
-export function updateTaskDescription(
+export function updateTaskDescriptionDoc(
   tasks: Task[],
   id: string,
-  description: string,
+  descriptionDoc: JSONContent,
+  plainText?: string,
 ): Task[] {
+  const description = plainText ?? plainTextFromDescriptionDoc(descriptionDoc)
   return tasks.map((task) =>
-    task.id === id ? { ...task, description, updatedAt: nowIso() } : task,
+    task.id === id
+      ? { ...task, descriptionDoc, description, updatedAt: nowIso() }
+      : task,
   )
 }
 

@@ -5,12 +5,13 @@ import { defaultDaySubfolders } from './dayFolders'
 import { defaultWeekSubfolders } from './weekFolders'
 import { EMPTY_DAY_RITUAL_STATE } from '../types/dayRitual'
 import { EMPTY_RITUAL_META } from '../types/ritual'
+import { DEFAULT_TASK_DESCRIPTION_FIELDS } from './taskDefaults'
 import { STORAGE_KEY, loadAppState, loadTasks, saveAppState, saveTasks } from './storage'
 
 const task: Task = {
   id: '1',
   title: 'Test',
-  description: '',
+  ...DEFAULT_TASK_DESCRIPTION_FIELDS,
   section: 'inbox',
   subfolderId: null,
   status: 'active',
@@ -145,6 +146,97 @@ describe('storage', () => {
         title: 'Legacy',
       },
     ])
+  })
+
+  it('keeps v3 plain description as spoiler body', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 3,
+        tasks: [
+          {
+            id: '1',
+            title: 'Note',
+            description: 'line one\nline two',
+            section: 'inbox',
+            subfolderId: null,
+            status: 'active',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        daySubfolders: defaultDaySubfolders(),
+        weekSubfolders: defaultWeekSubfolders(),
+        ritualMeta: { ...EMPTY_RITUAL_META },
+        dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
+      }),
+    )
+    const loaded = loadTasks()[0]
+    expect(loaded?.description).toBe('line one\nline two')
+    expect(loaded?.descriptionDoc.type).toBe('doc')
+    saveAppState(loadAppState())
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).schemaVersion).toBe(SCHEMA_VERSION)
+  })
+
+  it('migrates v5 spoiler body into descriptionDoc spoiler node', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 5,
+        tasks: [
+          {
+            id: '1',
+            title: 'Note',
+            description: 'secret line',
+            spoilerExpanded: true,
+            section: 'inbox',
+            subfolderId: null,
+            status: 'active',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        daySubfolders: defaultDaySubfolders(),
+        weekSubfolders: defaultWeekSubfolders(),
+        ritualMeta: { ...EMPTY_RITUAL_META },
+        dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
+      }),
+    )
+    const doc = loadTasks()[0]?.descriptionDoc
+    expect(doc?.content?.[0]?.type).toBe('spoiler')
+    expect(doc?.content?.[0]?.attrs?.open).toBe(true)
+  })
+
+  it('migrates legacy v4 descriptionDoc into description string', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 4,
+        tasks: [
+          {
+            id: '1',
+            title: 'Note',
+            description: '',
+            descriptionDoc: {
+              type: 'doc',
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: 'hidden' }] },
+              ],
+            },
+            section: 'inbox',
+            subfolderId: null,
+            status: 'active',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        daySubfolders: defaultDaySubfolders(),
+        weekSubfolders: defaultWeekSubfolders(),
+        ritualMeta: { ...EMPTY_RITUAL_META },
+        dayRitualState: { ...EMPTY_DAY_RITUAL_STATE },
+      }),
+    )
+    expect(loadTasks()[0]?.description).toBe('hidden')
   })
 
   it('migrates v2 laterTomorrow to laterDay subfolder', () => {

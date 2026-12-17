@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { daySubfolderLocation, flatLocation } from '../types/location'
 import type { Task } from '../types/task'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
+import { DEFAULT_TASK_DESCRIPTION_FIELDS } from './taskDefaults'
 import { filterTasksByLocation } from './filters'
 
 const tasks: Task[] = [
   {
     id: '1',
     title: 'A',
-    description: '',
+    ...DEFAULT_TASK_DESCRIPTION_FIELDS,
     section: 'inbox',
     subfolderId: null,
     status: 'active',
@@ -18,7 +19,7 @@ const tasks: Task[] = [
   {
     id: '2',
     title: 'B',
-    description: '',
+    ...DEFAULT_TASK_DESCRIPTION_FIELDS,
     section: 'today',
     subfolderId: null,
     status: 'active',
@@ -28,7 +29,7 @@ const tasks: Task[] = [
   {
     id: '3',
     title: 'C',
-    description: '',
+    ...DEFAULT_TASK_DESCRIPTION_FIELDS,
     section: 'laterDay',
     subfolderId: DAY_SUBFOLDER_TOMORROW_ID,
     status: 'done',

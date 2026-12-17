@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { EMPTY_DAY_RITUAL_STATE } from '../../types/dayRitual'
 import { EMPTY_RITUAL_META } from '../../types/ritual'
 import { defaultDaySubfolders } from '../dayFolders'
+import { DEFAULT_TASK_DESCRIPTION_FIELDS } from '../taskDefaults'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../../types/subfolder'
 import { runRitualOnOpen } from './runOnOpen'
 
@@ -38,7 +39,7 @@ describe('runRitualOnOpen', () => {
           {
             id: '1',
             title: 'T',
-            description: '',
+            ...DEFAULT_TASK_DESCRIPTION_FIELDS,
             section: 'laterDay',
             subfolderId: DAY_SUBFOLDER_TOMORROW_ID,
             status: 'active',

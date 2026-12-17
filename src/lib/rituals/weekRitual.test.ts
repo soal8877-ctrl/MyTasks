@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../../types/subfolder'
+import { DEFAULT_TASK_DESCRIPTION_FIELDS } from '../taskDefaults'
 import type { Task } from '../../types/task'
 import { runWeekN3CatchUp, runWeekRitual } from './weekRitual'
 
@@ -11,7 +12,7 @@ function weekTask(id: string, subfolderId: string, title = id): Task {
   return {
     id,
     title,
-    description: '',
+    ...DEFAULT_TASK_DESCRIPTION_FIELDS,
     section: 'laterWeek',
     subfolderId,
     status: 'active',

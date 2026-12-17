@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY_DAY_RITUAL_STATE } from '../../types/dayRitual'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../../types/subfolder'
+import { DEFAULT_TASK_DESCRIPTION_FIELDS } from '../taskDefaults'
 import type { Task } from '../../types/task'
 import { buildMondayCatalog, catalogOnlyTomorrow, DAY_THU_ID, DAY_WED_ID, DAY_FRI_ID } from './dayFoldersCatalog'
 import { runDayRitual } from './dayRitual'
@@ -14,7 +15,7 @@ function dayTask(id: string, subfolderId: string, title = id): Task {
   return {
     id,
     title,
-    description: '',
+    ...DEFAULT_TASK_DESCRIPTION_FIELDS,
     section: 'laterDay',
     subfolderId,
     status: 'active',

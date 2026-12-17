@@ -19,6 +19,10 @@ const sampleState: AppPersistedState = {
       id: '1',
       title: 'One',
       description: 'd',
+      descriptionDoc: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'd' }] }],
+      },
       section: 'inbox',
       subfolderId: null,
       status: 'active',

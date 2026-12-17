@@ -7,6 +7,7 @@ import {
   updateTaskTitle,
 } from './tasks'
 import { daySubfolderLocation, flatLocation } from '../types/location'
+import { DEFAULT_TASK_DESCRIPTION_FIELDS } from './taskDefaults'
 import type { Task } from '../types/task'
 import { DAY_SUBFOLDER_TOMORROW_ID } from '../types/subfolder'
 
@@ -17,7 +18,7 @@ function sampleTask(overrides: Partial<Task> = {}): Task {
   return {
     id: taskId,
     title: 'Buy milk',
-    description: '',
+    ...DEFAULT_TASK_DESCRIPTION_FIELDS,
     section: 'inbox',
     subfolderId: null,
     status: 'active',
@@ -45,6 +46,7 @@ describe('createTask', () => {
       id: taskId,
       title: 'New task',
       description: '',
+      descriptionDoc: { type: 'doc', content: [{ type: 'paragraph' }] },
       section: 'inbox',
       subfolderId: null,
       status: 'active',
