@@ -253,8 +253,9 @@ function App() {
 
   function handleTaskDrop(taskId: string, target: TaskListLocation) {
     setTasks((current) => updateTaskLocation(current, taskId, target))
-    setLocation(target)
-    setSelectedTaskId(taskId)
+    if (selectedTaskId === taskId) {
+      setSelectedTaskId(null)
+    }
   }
 
   function handleDelete(id: string) {
